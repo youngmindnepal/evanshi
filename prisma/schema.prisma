@@ -1,0 +1,258 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  phone         String?
+  role          Role      @default(STUDENT)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  enrollments   Enrollment[]
+  contacts      Contact[]
+  newsletterSub Newsletter?
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+  ADMIN
+}
+
+model Program {
+  id            String    @id @default(cuid())
+  title         String
+  slug          String    @unique
+  description   String
+  category      Category
+  duration      String
+  skillLevel    SkillLevel
+  technologies  String[]
+  price         Float
+  mentorId      String?
+  syllabus      Json
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  mentor        Mentor?   @relation(fields: [mentorId], references: [id])
+  enrollments   Enrollment[]
+  courses       Course[]
+}
+
+enum Category {
+  FULL_STACK
+  FRONTEND
+  BACKEND
+  UI_UX
+  MOBILE
+  AI_ML
+  DEVOPS
+  CLOUD
+}
+
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+model Course {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  description String
+  duration    String
+  level       SkillLevel
+  price       Float
+  programId   String?
+  technologies String[]
+  mentorName  String?
+  projects    Int       @default(3)
+  certificate Boolean   @default(true)
+  
+  program     Program?  @relation(fields: [programId], references: [id])
+}
+
+model Mentor {
+  id              String    @id @default(cuid())
+  name            String
+  email           String    @unique
+  photo           String?
+  expertise       String[]
+  experience      Int
+  certifications  String[]
+  technologies    String[]
+  linkedin        String?
+  github          String?
+  philosophy      String?
+  signatureProject String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  programs        Program[]
+  internships     Internship[]
+}
+
+model Internship {
+  id            String    @id @default(cuid())
+  title         String
+  description   String
+  type          InternType
+  duration      String
+  stipend       String?
+  requirements  String[]
+  mentorId      String?
+  spots         Int
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  mentor        Mentor?   @relation(fields: [mentorId], references: [id])
+  enrollments   Enrollment[]
+}
+
+enum InternType {
+  PAID
+  UNPAID
+  HYBRID
+}
+
+model Enrollment {
+  id            String    @id @default(cuid())
+  userId        String
+  programId     String?
+  internshipId  String?
+  status        EnrollStatus @default(PENDING)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  user          User      @relation(fields: [userId], references: [id])
+  program       Program?  @relation(fields: [programId], references: [id])
+  internship    Internship? @relation(fields: [internshipId], references: [id])
+}
+
+enum EnrollStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+model Contact {
+  id        String    @id @default(cuid())
+  userId    String?
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  type      ContactType
+  status    ContactStatus @default(UNREAD)
+  createdAt DateTime  @default(now())
+  
+  user      User?     @relation(fields: [userId], references: [id])
+}
+
+enum ContactType {
+  GENERAL
+  COUNSELING
+  INTERNSHIP
+  ENROLLMENT
+  PARTNERSHIP
+}
+
+enum ContactStatus {
+  UNREAD
+  READ
+  REPLIED
+}
+
+model Testimonial {
+  id          String    @id @default(cuid())
+  studentName String
+  role        String
+  company     String?
+  content     String
+  beforeRole  String?
+  afterRole   String?
+  salary      String?
+  photo       String?
+  featured    Boolean   @default(false)
+  videoUrl    String?
+  createdAt   DateTime  @default(now())
+}
+
+model Project {
+  id            String    @id @default(cuid())
+  title         String
+  description   String
+  client        String
+  industry      String
+  technologies  String[]
+  timeline      String
+  outcome       String
+  screenshots   String[]
+  liveUrl       String?
+  githubUrl     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  excerpt     String
+  content     String
+  category    BlogCategory
+  tags        String[]
+  image       String?
+  author      String
+  published   Boolean   @default(false)
+  readTime    Int       @default(5)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+enum BlogCategory {
+  TUTORIAL
+  CAREER
+  STARTUP
+  TECHNOLOGY
+  INTERVIEW
+  STUDENT_STORY
+}
+
+model Newsletter {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  userId    String?
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  
+  user      User?     @relation(fields: [userId], references: [id])
+}
+
+model FAQ {
+  id       String  @id @default(cuid())
+  question String
+  answer   String
+  category FAQCategory
+  order    Int     @default(0)
+}
+
+enum FAQCategory {
+  COURSES
+  INTERNSHIPS
+  CERTIFICATIONS
+  PLACEMENT
+  PRICING
+  ADMISSIONS
+}
